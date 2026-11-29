@@ -50,6 +50,8 @@ function build() {
         },
       },
     },
+    // Plain-http localhost (local Docker) needs non-Secure cookies; https deployments keep Secure.
+    advanced: { useSecureCookies: env.NEXT_PUBLIC_APP_URL.startsWith("https://") },
     plugins: [nextCookies()],
   });
 }

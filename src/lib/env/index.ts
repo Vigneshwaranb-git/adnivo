@@ -9,6 +9,7 @@ const schema = z.object({
   EMAIL_PROVIDER: z.enum(["console"]).default("console"),
   EMAIL_FROM: z.string().optional(),
   EMAIL_API_KEY: z.string().optional(),
+  APP_ENV: z.enum(["local", "staging", "production"]).optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
@@ -24,8 +25,8 @@ export function getEnv(): Env {
     const names = parsed.error.issues.map((i) => i.path.join(".")).join(", ");
     throw new Error(`Invalid or missing environment variables: ${names}. See .env.example.`);
   }
-  if (process.env.NEXT_PHASE !== "phase-production-build" && parsed.data.NODE_ENV === "production" && parsed.data.EMAIL_PROVIDER === "console") {
-    throw new Error("EMAIL_PROVIDER=console is not allowed in production.");
+  if (process.env.NEXT_PHASE !== "phase-production-build" && parsed.data.NODE_ENV === "production" && parsed.data.APP_ENV !== "local" && parsed.data.EMAIL_PROVIDER === "console") {
+    throw new Error("EMAIL_PROVIDER=console is only allowed in production builds when APP_ENV=local (local Docker).");
   }
   cached = parsed.data;
   return cached;

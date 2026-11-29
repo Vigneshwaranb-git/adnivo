@@ -1,3 +1,7 @@
+# Local development stack.
+#   db only (run the app with `npm run dev`):  docker compose up -d db
+#   full stack in Docker:                      docker compose up --build -d   (db + migrate + app)
+# Credentials below are local-only; never reuse them anywhere else.
 services:
   db:
     image: postgres:17-alpine
@@ -9,5 +13,46 @@ services:
       - "54329:5432"
     volumes:
       - adnivo_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U adnivo -d adnivo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      target: builder
+    command: ["npx", "drizzle-kit", "migrate"]
+    environment:
+      DATABASE_URL: postgresql://adnivo:adnivo_local_only@db:5432/adnivo
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: runner
+      args:
+        NEXT_PUBLIC_APP_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      # These override anything from .env.local so the container talks to the compose database.
+      DATABASE_URL: postgresql://adnivo:adnivo_local_only@db:5432/adnivo
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      APP_ENV: local
+      EMAIL_PROVIDER: console
+    volumes:
+      - adnivo_storage:/app/.storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   adnivo_pgdata:
+  adnivo_storage:

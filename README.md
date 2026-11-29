@@ -12,6 +12,15 @@ npm run dev      # http://localhost:3000
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
+## Run everything in Docker
+```bash
+docker compose up --build -d     # db + migrations + app  ->  http://localhost:3000
+docker compose logs -f app       # verification/reset links are printed here (no real email is sent)
+docker compose down              # stop (data is kept in volumes; add -v to wipe)
+```
+Needs `.env.local` with `AUTH_SECRET` (the container overrides `DATABASE_URL`). To verify a test account without the email link: `npm run dev:verify -- you@example.com`.
+For hot-reload development instead: `docker compose up -d db`, then `npm run dev`.
+
 ## Status
 - Phase 0: scaffold, design tokens, lint/type/build pass. Env validation, DB and migrations are next.
 - Phase 1: marketing site and 14 public pages, with honest placeholder states.
