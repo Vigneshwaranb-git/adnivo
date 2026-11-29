@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { getAuth } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { getDefaultWorkspace } from "@/modules/workspaces/service";
+import type { ActorContext } from "@/modules/workspaces/permissions";
 
 /** Data access layer: the only place server code should read the current session. Not cached on purpose. */
 export async function getSessionUser() {
@@ -26,5 +27,6 @@ export async function requireStudioContext() {
   if (!profile?.onboardedAt) redirect("/onboarding");
   const workspace = await getDefaultWorkspace(user.id);
   if (!workspace) throw new Error("User has no workspace");
-  return { user, profile, workspace };
+  const actor: ActorContext = { userId: user.id, workspaceId: workspace.id, role: workspace.role };
+  return { user, profile, workspace, actor };
 }

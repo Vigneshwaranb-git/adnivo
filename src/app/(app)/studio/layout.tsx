@@ -12,6 +12,7 @@ export default async function StudioLayout({ children }: { children: React.React
           <Link href="/studio" aria-label="Adnivo Studio"><Logo /></Link>
           <nav aria-label="Studio" className="flex items-center gap-1 text-sm">
             <Link href="/studio" className="rounded-lg px-3 py-2 hover:bg-surface">Overview</Link>
+            <Link href="/studio/projects" className="rounded-lg px-3 py-2 hover:bg-surface">Projects</Link>
             <Link href="/studio/settings" className="rounded-lg px-3 py-2 hover:bg-surface">Settings</Link>
             <SignOutButton />
           </nav>

@@ -117,6 +117,37 @@ export const workspaceMembers = pgTable(
   ],
 );
 
+export const projectType = pgEnum("project_type", ["video", "static", "campaign"]);
+export const projectStatus = pgEnum("project_status", [
+  "draft",
+  "queued",
+  "processing",
+  "review",
+  "completed",
+  "failed",
+  "archived",
+]);
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").notNull().references(() => user.id),
+    name: text("name").notNull(),
+    description: text("description"),
+    type: projectType("project_type").notNull(),
+    status: projectStatus("status").notNull().default("draft"),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("projects_workspace_status_idx").on(t.workspaceId, t.status),
+    index("projects_workspace_created_idx").on(t.workspaceId, t.createdAt),
+  ],
+);
+
 export const auditLogs = pgTable(
   "audit_logs",
   {

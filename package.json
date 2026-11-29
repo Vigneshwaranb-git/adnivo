@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "dev:verify": "tsx scripts/verify-dev-user.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.29",
