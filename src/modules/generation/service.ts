@@ -8,6 +8,7 @@ import { getVideoProvider } from "@/modules/providers/manual-handoff-video";
 import { getStaticProvider } from "@/modules/providers/manual-handoff-static";
 import type { AnyCreativeProvider } from "@/modules/providers/types";
 import { assertTransition, type JobStatus } from "./state-machine";
+import { InsufficientCreditsError, consumeCredits, hasOpenReservation, releaseCredits, reserveCredits } from "@/modules/billing/credits";
 
 const j = schema.generationJobs;
 const ACTIVE: JobStatus[] = ["queued", "processing", "needs_user_action"];
@@ -177,6 +178,21 @@ export async function submitJob(
   }
   await audit(ctx, "job.created", job.id, { provider: prov.key, jobType });
 
+  // Reserve credits atomically BEFORE the billable provider call. Free providers (cost 0) reserve nothing.
+  const cost = prov.creditCost?.(jobType) ?? 0;
+  const ref = { type: "generation_job", id: job.id };
+  if (cost > 0) {
+    try {
+      await reserveCredits(ctx.workspaceId, cost, ref, ctx.userId);
+    } catch (e) {
+      if (!(e instanceof InsufficientCreditsError)) throw e;
+      return transition(ctx, job.id, "queued", "failed", {
+        errorCode: "insufficient_credits",
+        safeErrorMessage: "Not enough credits for this job. Add credits or upgrade your plan, then try again.",
+      });
+    }
+  }
+
   try {
     const res = await prov.submit({
       workspaceId: ctx.workspaceId,
@@ -190,6 +206,7 @@ export async function submitJob(
       outputMetadata: res.safeMessage ? { message: res.safeMessage } : null,
     });
     if (res.status !== "failed") await setProjectStatus(ctx, brief.projectId, "processing");
+    else if (cost > 0) await releaseCredits(ctx.workspaceId, ref, ctx.userId);
   } catch (e) {
     // Provider diagnostics stay in server logs; users only see a safe message.
     console.error("[generation] provider submit failed", prov.key, e instanceof Error ? e.name : "unknown");
@@ -198,6 +215,7 @@ export async function submitJob(
       safeErrorMessage: "The provider could not accept this job. You can retry.",
     });
     await setProjectStatus(ctx, brief.projectId, "failed");
+    if (cost > 0 && (await hasOpenReservation(ctx.workspaceId, ref))) await releaseCredits(ctx.workspaceId, ref, ctx.userId);
   }
   return job;
 }
@@ -211,6 +229,8 @@ export async function cancelJob(ctx: ActorContext, jobId: string) {
   if (!ACTIVE.includes(job.status)) throw new JobError("This job can no longer be cancelled.");
   const row = await transition(ctx, job.id, job.status, "cancelled");
   await setProjectStatus(ctx, job.projectId, "draft");
+  const ref = { type: "generation_job", id: job.id };
+  if (await hasOpenReservation(ctx.workspaceId, ref)) await releaseCredits(ctx.workspaceId, ref, ctx.userId);
   await audit(ctx, "job.cancelled", job.id);
   return row;
 }
@@ -297,6 +317,9 @@ export async function importOutput(ctx: ActorContext, jobId: string, file: { nam
         .where(and(eq(schema.projects.id, job.projectId), eq(schema.projects.workspaceId, ctx.workspaceId)));
       return row;
     });
+    // Confirmed successful billable operation: finalise any reservation (no-op for free providers).
+    const ref = { type: "generation_job", id: job.id };
+    if (await hasOpenReservation(ctx.workspaceId, ref)) await consumeCredits(ctx.workspaceId, ref, ctx.userId);
     await audit(ctx, "output.imported", output.id, { source: "user_uploaded", kind });
     return output;
   } catch (e) {

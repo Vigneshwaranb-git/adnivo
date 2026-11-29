@@ -46,7 +46,7 @@ services:
       DATABASE_URL: postgresql://adnivo:adnivo_local_only@db:5432/adnivo
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       APP_ENV: local
-      EMAIL_PROVIDER: console
+      PAYMENT_PROVIDER: sandbox
     volumes:
       - adnivo_storage:/app/.storage
     depends_on:

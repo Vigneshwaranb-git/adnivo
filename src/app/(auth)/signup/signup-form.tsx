@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FormMessage } from "@/components/forms/field";
 import { authClient } from "@/lib/auth/client";
 
-export function SignupForm() {
+export function SignupForm({ emailDelivered }: { emailDelivered: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
@@ -31,7 +31,15 @@ export function SignupForm() {
   if (done)
     return (
       <FormMessage kind="success">
-        Account created. We sent a verification link to {done}. Verify your email, then log in.
+        {emailDelivered ? (
+          <>Account created. We sent a verification link to {done}. Check your inbox (and spam), verify, then log in.</>
+        ) : (
+          <>
+            Account created. <strong>This environment does not send real email</strong>, so no message was delivered to {done}.
+            For local testing, find the verification link in the server log (<code>docker compose logs app</code>) or run{" "}
+            <code>npm run dev:verify -- {done}</code>.
+          </>
+        )}
       </FormMessage>
     );
 

@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { ensureBilling } from "@/modules/billing/subscriptions";
 
 /** Create profile + personal workspace + owner membership atomically for a new user. */
 export async function provisionUser(input: { userId: string; displayName: string }) {
@@ -24,6 +25,9 @@ export async function provisionUser(input: { userId: string; displayName: string
       resourceId: ws.id,
     });
     return ws.id;
+  }).then(async (id) => {
+    await ensureBilling(id); // Free subscription + credit account + trial grant (idempotent)
+    return id;
   });
 }
 

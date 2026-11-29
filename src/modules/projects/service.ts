@@ -2,6 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import { and, asc, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { assertCanCreateProject } from "@/modules/billing/subscriptions";
 import { ForbiddenError, canManage, canWrite, type ActorContext } from "@/modules/workspaces/permissions";
 import {
   createProjectInput,
@@ -56,6 +57,7 @@ export async function getProject(ctx: ActorContext, id: string) {
 export async function createProject(ctx: ActorContext, raw: CreateProjectInput) {
   if (!canWrite(ctx.role)) throw new ForbiddenError();
   const v = createProjectInput.parse(raw);
+  await assertCanCreateProject(ctx.workspaceId); // plan entitlement, enforced server-side
   const [row] = await db()
     .insert(p)
     .values({ workspaceId: ctx.workspaceId, createdBy: ctx.userId, name: v.name, description: v.description, type: v.type })

@@ -3,6 +3,7 @@ import { inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { deleteObject } from "@/lib/storage/local";
 import { provisionUser } from "@/modules/workspaces/service";
+import { useStudioPlan } from "../helpers";
 import { ForbiddenError, type ActorContext } from "@/modules/workspaces/permissions";
 import * as projects from "@/modules/projects/service";
 import * as briefs from "@/modules/briefs/service";
@@ -57,6 +58,8 @@ beforeAll(async () => {
   for (const id of ids) await db().insert(schema.user).values({ id, name: id, email: `${id}@example.test` });
   A = { userId: ids[0], workspaceId: await provisionUser({ userId: ids[0], displayName: "A" }), role: "owner" };
   B = { userId: ids[1], workspaceId: await provisionUser({ userId: ids[1], displayName: "B" }), role: "owner" };
+  await useStudioPlan(A.workspaceId);
+  await useStudioPlan(B.workspaceId);
 });
 
 afterAll(async () => {

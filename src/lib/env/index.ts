@@ -6,9 +6,14 @@ const schema = z.object({
   NEXT_PUBLIC_APP_URL: z.url(),
   DATABASE_URL: z.string().min(1),
   AUTH_SECRET: z.string().min(32, "AUTH_SECRET must be at least 32 characters"),
-  EMAIL_PROVIDER: z.enum(["console"]).default("console"),
+  EMAIL_PROVIDER: z.enum(["console", "smtp"]).default("console"),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   EMAIL_API_KEY: z.string().optional(),
+  PAYMENT_PROVIDER: z.enum(["none", "sandbox"]).default("none"),
   APP_ENV: z.enum(["local", "staging", "production"]).optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
@@ -27,6 +32,10 @@ export function getEnv(): Env {
   }
   if (process.env.NEXT_PHASE !== "phase-production-build" && parsed.data.NODE_ENV === "production" && parsed.data.APP_ENV !== "local" && parsed.data.EMAIL_PROVIDER === "console") {
     throw new Error("EMAIL_PROVIDER=console is only allowed in production builds when APP_ENV=local (local Docker).");
+  }
+  if (parsed.data.EMAIL_PROVIDER === "smtp") {
+    const missing = (["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "EMAIL_FROM"] as const).filter((k) => !parsed.data[k]);
+    if (missing.length) throw new Error(`EMAIL_PROVIDER=smtp requires: ${missing.join(", ")}.`);
   }
   cached = parsed.data;
   return cached;

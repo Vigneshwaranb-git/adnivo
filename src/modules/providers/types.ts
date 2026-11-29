@@ -27,6 +27,8 @@ interface CreativeProvider {
   getCapabilities(): Promise<ProviderCapability>;
   submit(input: CreativeJobInput): Promise<CreativeJobResult>;
   getStatus?(providerJobId: string): Promise<CreativeJobResult>;
+  /** Credits charged for a successful job of this type. Omitted/0 = free (e.g. manual handoff generates nothing). */
+  creditCost?(jobType: string): number;
 }
 
 export interface VideoProvider extends CreativeProvider {

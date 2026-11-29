@@ -233,6 +233,120 @@ export const creativeOutputs = pgTable(
   (t) => [index("creative_outputs_project_idx").on(t.workspaceId, t.projectId, t.createdAt)],
 );
 
+export const billingInterval = pgEnum("billing_interval", ["none", "month", "year"]);
+export const subscriptionStatus = pgEnum("subscription_status", ["active", "past_due", "canceled"]);
+export const ledgerType = pgEnum("ledger_type", ["grant", "reserve", "consume", "release", "refund", "adjustment", "expiry"]);
+export const eventStatus = pgEnum("event_status", ["received", "processed", "failed", "ignored"]);
+export const paymentStatus = pgEnum("payment_status", ["succeeded", "failed", "refunded"]);
+
+export const plans = pgTable("plans", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  key: text("key").notNull().unique(),
+  name: text("name").notNull(),
+  active: boolean("active").notNull().default(true),
+  billingInterval: billingInterval("billing_interval").notNull().default("none"),
+  currency: text("currency").notNull().default("INR"),
+  priceMinorUnits: integer("price_minor_units").notNull().default(0),
+  entitlementConfig: jsonb("entitlement_config").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    planId: uuid("plan_id").notNull().references(() => plans.id),
+    provider: text("provider").notNull(),
+    providerCustomerId: text("provider_customer_id"),
+    providerSubscriptionId: text("provider_subscription_id"),
+    status: subscriptionStatus("status").notNull().default("active"),
+    currentPeriodStart: timestamp("current_period_start", { withTimezone: true }).notNull().defaultNow(),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    graceUntil: timestamp("grace_until", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("subscriptions_workspace_unique").on(t.workspaceId)],
+);
+
+export const creditAccounts = pgTable("credit_accounts", {
+  workspaceId: uuid("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  /** Derived cache of SUM(credit_ledger.amount). The ledger is the source of truth. */
+  balanceCache: integer("balance_cache").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const creditLedger = pgTable(
+  "credit_ledger",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    userId: text("user_id"),
+    type: ledgerType("transaction_type").notNull(),
+    /** Signed effect on the AVAILABLE balance (grant +, reserve -, release +, consume 0, refund +, adjustment +/-, expiry -). */
+    amount: integer("amount").notNull(),
+    balanceAfter: integer("balance_after").notNull(),
+    referenceType: text("reference_type"),
+    referenceId: text("reference_id"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("credit_ledger_idem_unique").on(t.workspaceId, t.idempotencyKey),
+    index("credit_ledger_workspace_idx").on(t.workspaceId, t.createdAt),
+    index("credit_ledger_ref_idx").on(t.workspaceId, t.referenceType, t.referenceId),
+  ],
+);
+
+export const checkoutSessions = pgTable("checkout_sessions", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  planId: uuid("plan_id").notNull().references(() => plans.id),
+  provider: text("provider").notNull(),
+  status: text("status").notNull().default("open"),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const paymentEvents = pgTable(
+  "payment_events",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    provider: text("provider").notNull(),
+    providerEventId: text("provider_event_id").notNull(),
+    eventType: text("event_type").notNull(),
+    processingStatus: eventStatus("processing_status").notNull().default("received"),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    safePayloadMetadata: jsonb("safe_payload_metadata").$type<Record<string, unknown>>(),
+  },
+  (t) => [uniqueIndex("payment_events_provider_event_unique").on(t.provider, t.providerEventId)],
+);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    subscriptionId: uuid("subscription_id").references(() => subscriptions.id, { onDelete: "set null" }),
+    provider: text("provider").notNull(),
+    providerPaymentId: text("provider_payment_id").notNull(),
+    amountMinorUnits: integer("amount_minor_units").notNull(),
+    currency: text("currency").notNull(),
+    status: paymentStatus("status").notNull(),
+    description: text("description"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("payments_provider_payment_unique").on(t.provider, t.providerPaymentId),
+    index("payments_workspace_idx").on(t.workspaceId, t.createdAt),
+  ],
+);
+
 export const auditLogs = pgTable(
   "audit_logs",
   {
