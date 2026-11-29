@@ -17,6 +17,7 @@ export default async function StudioLayout({ children }: { children: React.React
             <Link href="/studio/library" className="rounded-lg px-3 py-2 hover:bg-surface">Library</Link>
             <Link href="/studio/usage" className="rounded-lg px-3 py-2 hover:bg-surface">Usage</Link>
             <Link href="/studio/billing" className="rounded-lg px-3 py-2 hover:bg-surface">Billing</Link>
+            <Link href="/studio/support" className="rounded-lg px-3 py-2 hover:bg-surface">Help</Link>
             <Link href="/studio/settings" className="rounded-lg px-3 py-2 hover:bg-surface">Settings</Link>
             <SignOutButton />
           </nav>

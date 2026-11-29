@@ -36,6 +36,13 @@
       "when": 1795965488930,
       "tag": "0004_brands_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795967071187,
+      "tag": "0005_support",
+      "breakpoints": true
     }
   ]
 }

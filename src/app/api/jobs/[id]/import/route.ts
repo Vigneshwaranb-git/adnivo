@@ -5,6 +5,7 @@ import { MAX_VIDEO_BYTES } from "@/lib/storage/sniff";
 import { JobError, importVideo } from "@/modules/generation/service";
 import { ForbiddenError } from "@/modules/workspaces/permissions";
 import { revalidatePath } from "next/cache";
+import { logError } from "@/lib/logging";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!isSameOrigin(req)) return NextResponse.json({ error: "Bad origin" }, { status: 403 });
@@ -26,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (e) {
     if (e instanceof ForbiddenError) return NextResponse.json({ error: e.message }, { status: 403 });
     if (e instanceof JobError) return NextResponse.json({ error: e.message }, { status: 400 });
-    console.error("[import] unexpected error", e instanceof Error ? e.name : "unknown");
+    logError("import.unexpected", e);
     return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
   }
 }

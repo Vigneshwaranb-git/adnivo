@@ -10,10 +10,11 @@ import type { FormState } from "@/modules/users/actions";
 import { getPaymentProvider, signSandboxBody } from "./payment/sandbox";
 import { BillingError, getPlanByKey, requestCancellation } from "./subscriptions";
 import { handleWebhook } from "./webhook";
+import { logError } from "@/lib/logging";
 
 function toError(e: unknown): FormState {
   if (e instanceof ForbiddenError || e instanceof BillingError) return { error: e.message };
-  console.error("[billing] unexpected error", e instanceof Error ? e.name : "unknown");
+  logError("billing.unexpected", e);
   return { error: "Something went wrong. Please try again." };
 }
 

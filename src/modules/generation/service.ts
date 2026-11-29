@@ -9,6 +9,7 @@ import { getStaticProvider } from "@/modules/providers/manual-handoff-static";
 import type { AnyCreativeProvider } from "@/modules/providers/types";
 import { assertTransition, type JobStatus } from "./state-machine";
 import { InsufficientCreditsError, consumeCredits, hasOpenReservation, releaseCredits, reserveCredits } from "@/modules/billing/credits";
+import { logError } from "@/lib/logging";
 
 const j = schema.generationJobs;
 const ACTIVE: JobStatus[] = ["queued", "processing", "needs_user_action"];
@@ -209,7 +210,7 @@ export async function submitJob(
     else if (cost > 0) await releaseCredits(ctx.workspaceId, ref, ctx.userId);
   } catch (e) {
     // Provider diagnostics stay in server logs; users only see a safe message.
-    console.error("[generation] provider submit failed", prov.key, e instanceof Error ? e.name : "unknown");
+    logError("generation.provider_submit_failed", e, { provider: prov.key });
     job = await transition(ctx, job.id, "queued", "failed", {
       errorCode: "provider_error",
       safeErrorMessage: "The provider could not accept this job. You can retry.",

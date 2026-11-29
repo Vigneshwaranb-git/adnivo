@@ -15,6 +15,8 @@ const schema = z.object({
   EMAIL_API_KEY: z.string().optional(),
   PAYMENT_PROVIDER: z.enum(["none", "sandbox"]).default("none"),
   APP_ENV: z.enum(["local", "staging", "production"]).optional(),
+  /** Comma-separated emails allowed into /admin (must also be verified). Empty = admin area disabled. */
+  ADMIN_EMAILS: z.string().optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 

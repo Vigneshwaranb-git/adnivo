@@ -27,6 +27,10 @@ To send real email (e.g. Gmail): create an App Password (Google Account > Securi
 set `SMTP_PASS` in `.env.local`, set `EMAIL_PROVIDER=smtp`, then restart (`docker compose up -d`).
 Verify delivery without signing up: `npm run email:test -- you@example.com`. Never commit `.env.local`.
 
+## Admin and support
+Users submit requests at **Help** in Studio (including account/data deletion). Admins (verified emails listed in `ADMIN_EMAILS`) use `/admin` for workspace lookup, subscription/job diagnostics, audited credit adjustments and support triage.
+See `docs/` for architecture, database, billing, security and deployment notes.
+
 ## Status
 - Phase 0: scaffold, design tokens, lint/type/build pass. Env validation, DB and migrations are next.
 - Phase 1: marketing site and 14 public pages, with honest placeholder states.

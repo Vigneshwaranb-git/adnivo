@@ -1,9 +1,11 @@
 import "server-only";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getAuth } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
+import { getEnv } from "@/lib/env";
+import { isAdmin, type AdminContext } from "@/modules/admin/auth";
 import { getDefaultWorkspace } from "@/modules/workspaces/service";
 import type { ActorContext } from "@/modules/workspaces/permissions";
 
@@ -37,4 +39,14 @@ export async function getActorOrNull(): Promise<ActorContext | null> {
   if (!user) return null;
   const workspace = await getDefaultWorkspace(user.id);
   return workspace ? { userId: user.id, workspaceId: workspace.id, role: workspace.role } : null;
+}
+
+/**
+ * Admin guard for every /admin page and action. Allow-listed AND verified emails only; everyone else gets a plain 404
+ * so the admin area's existence is not revealed. Called on every request, never cached.
+ */
+export async function requireAdmin(): Promise<AdminContext> {
+  const user = await getSessionUser();
+  if (!user || !isAdmin({ email: user.email, emailVerified: user.emailVerified }, getEnv().ADMIN_EMAILS)) notFound();
+  return { userId: user.id, email: user.email };
 }

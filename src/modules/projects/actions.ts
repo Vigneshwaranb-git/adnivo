@@ -6,6 +6,7 @@ import { ForbiddenError } from "@/modules/workspaces/permissions";
 import { createProjectInput, renameProjectInput } from "./schema";
 import * as projects from "./service";
 import type { FormState } from "@/modules/users/actions";
+import { logError } from "@/lib/logging";
 
 function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
   const out: Record<string, string> = {};
@@ -15,7 +16,7 @@ function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
 
 function toError(e: unknown): FormState {
   if (e instanceof ForbiddenError) return { error: e.message };
-  console.error("[projects] unexpected error", e instanceof Error ? e.name : "unknown");
+  logError("projects.unexpected", e);
   return { error: "Something went wrong. Please try again." };
 }
 

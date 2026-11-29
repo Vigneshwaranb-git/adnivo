@@ -5,6 +5,7 @@ import { isSameOrigin } from "@/lib/http/same-origin";
 import { AssetError, MAX_LOGO_BYTES } from "@/modules/assets/service";
 import { BrandError, setBrandLogo } from "@/modules/brands/service";
 import { ForbiddenError } from "@/modules/workspaces/permissions";
+import { logError } from "@/lib/logging";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!isSameOrigin(req)) return NextResponse.json({ error: "Bad origin" }, { status: 403 });
@@ -26,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (e) {
     if (e instanceof ForbiddenError) return NextResponse.json({ error: e.message }, { status: 403 });
     if (e instanceof AssetError || e instanceof BrandError) return NextResponse.json({ error: e.message }, { status: 400 });
-    console.error("[logo] unexpected error", e instanceof Error ? e.name : "unknown");
+    logError("logo.unexpected", e);
     return NextResponse.json({ error: "Upload failed. Please try again." }, { status: 500 });
   }
 }

@@ -395,6 +395,30 @@ export const brandKits = pgTable(
   ],
 );
 
+export const supportCategory = pgEnum("support_category", ["general", "billing", "bug", "data_deletion"]);
+export const supportStatus = pgEnum("support_status", ["open", "in_progress", "resolved"]);
+
+export const supportRequests = pgTable(
+  "support_requests",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id),
+    subject: text("subject").notNull(),
+    category: supportCategory("category").notNull().default("general"),
+    message: text("message").notNull(),
+    status: supportStatus("status").notNull().default("open"),
+    /** Internal note written by an admin; never shown to the requester. */
+    adminNote: text("admin_note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("support_requests_workspace_idx").on(t.workspaceId, t.createdAt),
+    index("support_requests_status_idx").on(t.status, t.createdAt),
+  ],
+);
+
 export const auditLogs = pgTable(
   "audit_logs",
   {

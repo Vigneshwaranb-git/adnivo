@@ -7,6 +7,7 @@ import { LimitError } from "@/modules/billing/subscriptions";
 import type { FormState } from "@/modules/users/actions";
 import { brandKitInput } from "./schema";
 import * as brands from "./service";
+import { logError } from "@/lib/logging";
 
 const FIELDS = [
   "name", "primaryColour", "secondaryColour", "headingFont", "bodyFont",
@@ -21,7 +22,7 @@ function read(fd: FormData) {
 
 function toError(e: unknown): FormState {
   if (e instanceof ForbiddenError || e instanceof LimitError || e instanceof brands.BrandError) return { error: e.message };
-  console.error("[brands] unexpected error", e instanceof Error ? e.name : "unknown");
+  logError("brands.unexpected", e);
   return { error: "Something went wrong. Please try again." };
 }
 

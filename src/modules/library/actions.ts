@@ -5,6 +5,7 @@ import { requireStudioContext } from "@/lib/auth/session";
 import { ForbiddenError } from "@/modules/workspaces/permissions";
 import type { FormState } from "@/modules/users/actions";
 import { deleteOutput } from "./service";
+import { logError } from "@/lib/logging";
 
 export async function deleteOutputAction(id: string): Promise<FormState> {
   const { actor } = await requireStudioContext();
@@ -12,7 +13,7 @@ export async function deleteOutputAction(id: string): Promise<FormState> {
     if (!(await deleteOutput(actor, id))) return { error: "Output not found." };
   } catch (e) {
     if (e instanceof ForbiddenError) return { error: e.message };
-    console.error("[library] unexpected error", e instanceof Error ? e.name : "unknown");
+    logError("library.unexpected", e);
     return { error: "Something went wrong. Please try again." };
   }
   revalidatePath("/studio/library");

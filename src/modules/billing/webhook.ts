@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { applyPlan, endSubscription, getBillingState, getPlanByKey, markPaymentFailed } from "./subscriptions";
 import { InvalidSignatureError, type PaymentEvent, type PaymentProvider } from "./payment/types";
+import { logError } from "@/lib/logging";
 
 const PERIOD_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -47,7 +48,7 @@ export async function handleWebhook(provider: PaymentProvider, rawBody: string, 
     return { status: outcome };
   } catch (e) {
     await db().update(schema.paymentEvents).set({ processingStatus: "failed" }).where(eq(schema.paymentEvents.id, rowId));
-    console.error("[billing] webhook processing failed", event.type, e instanceof Error ? e.name : "unknown");
+    logError("billing.webhook_failed", e, { eventType: event.type });
     throw e;
   }
 }

@@ -18,7 +18,7 @@ Note: this Next.js version has breaking changes — consult `node_modules/next/d
 | 5 | Adnivo Design (static brief → handoff/import) | ✅ manual handoff only; no Canva integration | same, for static |
 | 6 | Plans, entitlements, credit ledger, billing | ⏳ | atomic ledger, idempotent webhooks, sandbox adapter |
 | 7a | Brand kits + creative library | ✅ logo upload, default kit prefill, library filters/details/delete |
-| 7b | Admin, observability, CI, tests, deployment docs | ⏳ | release gates in CLAUDE.md §11 |
+| 7b | Admin, support, logging, CI, docs | ✅ Playwright E2E, hosted error tracking, CSP, real storage still open | release gates in CLAUDE.md §11 |
 
 ## Risks / blockers
 - 🔒 **Google Vids**: public API for generation unverified → manual handoff/import only until verified.

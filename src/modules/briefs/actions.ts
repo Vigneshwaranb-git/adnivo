@@ -6,6 +6,7 @@ import { JobError, cancelJob, retryJob, submitJob } from "@/modules/generation/s
 import type { FormState } from "@/modules/users/actions";
 import { BriefError, approveBrief, saveBrief } from "./service";
 import { BRIEF_KINDS, type CreativeKind } from "./registry";
+import { logError } from "@/lib/logging";
 
 const FIELDS: Record<CreativeKind, readonly string[]> = {
   video: [
@@ -26,7 +27,7 @@ function revalidateProject(projectId: string) {
 
 function toError(e: unknown): FormState {
   if (e instanceof ForbiddenError || e instanceof BriefError || e instanceof JobError) return { error: e.message };
-  console.error("[motion] unexpected error", e instanceof Error ? e.name : "unknown");
+  logError("motion.unexpected", e);
   return { error: "Something went wrong. Please try again." };
 }
 
