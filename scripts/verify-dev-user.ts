@@ -11,8 +11,15 @@ if (process.env.NODE_ENV === "production") throw new Error("Refusing to run in p
 if (!email) throw new Error("Usage: npm run dev:verify -- <email>");
 if (!/@(localhost|127\.0\.0\.1)[:/]|localhost|127\.0\.0\.1/.test(url)) throw new Error("DATABASE_URL is not local; refusing.");
 
-const client = new pg.Client({ connectionString: url });
-await client.connect();
-const r = await client.query('update "user" set email_verified = true where lower(email) = $1', [email]);
-await client.end();
-console.log(r.rowCount ? `Verified ${email}` : `No user found for ${email}`);
+async function main() {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  const r = await client.query('update "user" set email_verified = true where lower(email) = $1', [email]);
+  await client.end();
+  console.log(r.rowCount ? `Verified ${email}` : `No user found for ${email}`);
+}
+
+main().catch((e) => {
+  console.error(e.message);
+  process.exit(1);
+});
