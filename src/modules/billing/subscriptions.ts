@@ -122,6 +122,19 @@ export async function assertCanCreateProject(workspaceId: string) {
   }
 }
 
+export async function assertCanCreateBrandKit(workspaceId: string) {
+  const e = await getEntitlements(workspaceId);
+  const [{ count }] = await db()
+    .select({ count: sql<number>`count(*)::int` })
+    .from(schema.brandKits)
+    .where(eq(schema.brandKits.workspaceId, workspaceId));
+  if (count >= e.maxBrandKits) {
+    throw new LimitError(
+      `Your plan allows ${e.maxBrandKits} brand kit${e.maxBrandKits === 1 ? "" : "s"}. Upgrade your plan to add more.`,
+    );
+  }
+}
+
 /**
  * Activate (or renew) a paid plan for a workspace and grant that period's credits. Idempotent per period:
  * the credit grant key includes the period start, so replayed events never double-grant.

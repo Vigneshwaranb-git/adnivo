@@ -347,6 +347,54 @@ export const payments = pgTable(
   ],
 );
 
+export const assetType = pgEnum("asset_type", ["logo", "reference_image"]);
+export const scanStatus = pgEnum("scan_status", ["not_scanned", "clean", "infected"]);
+
+export const assets = pgTable(
+  "assets",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+    uploadedBy: text("uploaded_by").notNull().references(() => user.id),
+    storageKey: text("storage_key").notNull(),
+    originalFilename: text("original_filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    checksum: text("checksum").notNull(),
+    assetType: assetType("asset_type").notNull(),
+    /** No malware scanner is integrated yet, so everything stays "not_scanned" (documented limitation). */
+    scanStatus: scanStatus("scan_status").notNull().default("not_scanned"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("assets_workspace_idx").on(t.workspaceId, t.createdAt)],
+);
+
+export const brandKits = pgTable(
+  "brand_kits",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    logoAssetId: uuid("logo_asset_id").references(() => assets.id, { onDelete: "set null" }),
+    colourPalette: jsonb("colour_palette").$type<{ primary?: string; secondary?: string }>().notNull().default({}),
+    typography: jsonb("typography").$type<{ headingFont?: string; bodyFont?: string }>().notNull().default({}),
+    brandVoice: text("brand_voice"),
+    brandGuidelines: text("brand_guidelines"),
+    defaultCta: text("default_cta"),
+    productDetails: text("product_details"),
+    isDefault: boolean("is_default").notNull().default(false),
+    createdBy: text("created_by").notNull().references(() => user.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("brand_kits_workspace_idx").on(t.workspaceId),
+    // At most one default kit per workspace, enforced by the database.
+    uniqueIndex("brand_kits_one_default").on(t.workspaceId).where(sql`${t.isDefault}`),
+  ],
+);
+
 export const auditLogs = pgTable(
   "audit_logs",
   {

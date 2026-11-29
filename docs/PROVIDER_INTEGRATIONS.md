@@ -22,3 +22,9 @@ Campaign projects run a video job and a static job independently; the project is
 - Storage is a local-disk adapter (`.storage/`); replace with S3-compatible private storage + signed URLs before production.
 - Uploads are buffered in memory (100 MB cap); move to streaming/presigned upload for production.
 - No malware scanning of uploads.
+
+## Uploads and storage (brand kits, library)
+- Logos: PNG/JPG/WebP, 5 MB max, magic-byte validated, SVG rejected. Stored under generated keys; served only via `/api/assets/[id]/download` (auth + workspace-scoped, `nosniff`).
+- `assets.scan_status` is always `not_scanned`: no malware scanner is integrated.
+- Local-disk storage only; production needs private object storage with signed URLs.
+- Library outputs inherit the provider labels above. Adnivo does not verify licensing of imported files.

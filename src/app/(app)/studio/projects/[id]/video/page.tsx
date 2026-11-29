@@ -9,6 +9,7 @@ import { approveBriefAction, cancelJobAction, retryJobAction, saveVideoBriefActi
 import { listVideoBriefs } from "@/modules/briefs/service";
 import { listJobs, listOutputs } from "@/modules/generation/service";
 import { getProject } from "@/modules/projects/service";
+import { briefDefaultsFromKit, getDefaultBrandKit } from "@/modules/brands/service";
 import { canWrite } from "@/modules/workspaces/permissions";
 
 export const metadata: Metadata = { title: "Video brief" };
@@ -30,6 +31,8 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
 
   const [briefs, jobs, outputs] = await Promise.all([listVideoBriefs(actor, id), listJobs(actor, id, "video"), listOutputs(actor, id, "video")]);
   const latest = briefs[0];
+  // A brand-new brief starts from the default brand kit (if any); existing briefs are never overwritten.
+  const kit = latest ? null : await getDefaultBrandKit(actor);
   const approved = briefs.find((b) => b.status === "approved");
   const write = canWrite(actor.role);
   const activeJob = jobs.find((j) => ["queued", "processing", "needs_user_action"].includes(j.status));
@@ -50,12 +53,17 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
         </StatusNote>
       </div>
 
+      {kit && (
+        <p className="mt-6 text-sm text-muted">
+          Pre-filled from your default brand kit <strong>{kit.name}</strong>. Change anything you like.
+        </p>
+      )}
       <h2 className="mt-10 font-display text-xl font-semibold text-navy">1. Brief, script and storyboard</h2>
       <div className="mt-4">
         <VideoBriefForm
           key={`${latest?.id ?? "new"}-${latest?.updatedAt.getTime() ?? 0}`}
           action={saveVideoBriefAction.bind(null, id)}
-          defaults={(latest?.briefJson as Record<string, string | number>) ?? {}}
+          defaults={(latest?.briefJson as Record<string, string | number>) ?? briefDefaultsFromKit(kit, "video")}
           disabled={!write}
           editsCreateNewVersion={latest?.status === "approved" || latest?.status === "superseded"}
         />

@@ -13,6 +13,8 @@ export default async function StudioLayout({ children }: { children: React.React
           <nav aria-label="Studio" className="flex items-center gap-1 text-sm">
             <Link href="/studio" className="rounded-lg px-3 py-2 hover:bg-surface">Overview</Link>
             <Link href="/studio/projects" className="rounded-lg px-3 py-2 hover:bg-surface">Projects</Link>
+            <Link href="/studio/brands" className="rounded-lg px-3 py-2 hover:bg-surface">Brand kits</Link>
+            <Link href="/studio/library" className="rounded-lg px-3 py-2 hover:bg-surface">Library</Link>
             <Link href="/studio/usage" className="rounded-lg px-3 py-2 hover:bg-surface">Usage</Link>
             <Link href="/studio/billing" className="rounded-lg px-3 py-2 hover:bg-surface">Billing</Link>
             <Link href="/studio/settings" className="rounded-lg px-3 py-2 hover:bg-surface">Settings</Link>

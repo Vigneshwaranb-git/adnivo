@@ -10,8 +10,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!z.uuid().safeParse(id).success) return new Response("Not found", { status: 404 });
   const out = await getOutput(actor, id); // workspace-scoped lookup
   if (!out) return new Response("Not found", { status: 404 });
-  // Inline preview only for raster images (never SVG/HTML); everything else is a forced download.
-  const inline = new URL(req.url).searchParams.get("inline") === "1" && /^image\/(png|jpeg|webp)$/.test(out.mimeType);
+  // Inline preview only for raster images and video (never SVG/HTML); everything else is a forced download.
+  const inline =
+    new URL(req.url).searchParams.get("inline") === "1" &&
+    /^(image\/(png|jpeg|webp)|video\/(mp4|quicktime|webm))$/.test(out.mimeType);
   return new Response(readObjectStream(out.storageKey), {
     headers: {
       "content-type": out.mimeType,
