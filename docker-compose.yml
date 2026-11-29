@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: adnivo
+      POSTGRES_PASSWORD: adnivo_local_only
+      POSTGRES_DB: adnivo
+    ports:
+      - "54329:5432"
+    volumes:
+      - adnivo_pgdata:/var/lib/postgresql/data
+volumes:
+  adnivo_pgdata:
