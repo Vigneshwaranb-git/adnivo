@@ -22,10 +22,19 @@ export type CreativeJobResult = {
   safeMessage?: string;
 };
 
-export interface VideoProvider {
+interface CreativeProvider {
   readonly key: string;
   getCapabilities(): Promise<ProviderCapability>;
   submit(input: CreativeJobInput): Promise<CreativeJobResult>;
   getStatus?(providerJobId: string): Promise<CreativeJobResult>;
+}
+
+export interface VideoProvider extends CreativeProvider {
   cancel?(providerJobId: string): Promise<void>;
 }
+
+export interface StaticDesignProvider extends CreativeProvider {
+  export?(providerReference: string): Promise<CreativeJobResult>;
+}
+
+export type AnyCreativeProvider = VideoProvider | StaticDesignProvider;

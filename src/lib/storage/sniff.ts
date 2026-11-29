@@ -19,3 +19,25 @@ export function safeDisplayName(name: string, ext: string) {
   const base = name.replace(/\.[^.]*$/, "").replace(/[^\w\- ]+/g, "").trim().slice(0, 80) || "video";
   return `${base}.${ext}`;
 }
+
+export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+
+export type SniffedImage = { mime: "image/png" | "image/jpeg" | "image/webp"; ext: "png" | "jpg" | "webp" };
+
+/** Identify a raster image by magic bytes. SVG is deliberately unsupported (it can carry scripts). */
+export function sniffImage(head: Uint8Array): SniffedImage | null {
+  if (head.length >= 8 && head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) {
+    return { mime: "image/png", ext: "png" };
+  }
+  if (head.length >= 3 && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) {
+    return { mime: "image/jpeg", ext: "jpg" };
+  }
+  if (
+    head.length >= 12 &&
+    String.fromCharCode(...head.subarray(0, 4)) === "RIFF" &&
+    String.fromCharCode(...head.subarray(8, 12)) === "WEBP"
+  ) {
+    return { mime: "image/webp", ext: "webp" };
+  }
+  return null;
+}

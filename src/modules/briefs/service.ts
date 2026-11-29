@@ -1,10 +1,9 @@
 import "server-only";
 import { and, desc, eq, ne } from "drizzle-orm";
-import type { z } from "zod";
 import { db, schema } from "@/lib/db";
 import { ForbiddenError, canWrite, type ActorContext } from "@/modules/workspaces/permissions";
 import { getProject } from "@/modules/projects/service";
-import { buildStarterOutline, videoBriefInput, type VideoBrief } from "./video-brief";
+import { BRIEF_KINDS, type CreativeKind } from "./registry";
 
 const b = schema.creativeBriefs;
 
@@ -15,13 +14,16 @@ export class BriefError extends Error {
   }
 }
 
-export async function listVideoBriefs(ctx: ActorContext, projectId: string) {
+export async function listBriefs(ctx: ActorContext, projectId: string, kind: CreativeKind) {
   return db()
     .select()
     .from(b)
-    .where(and(eq(b.workspaceId, ctx.workspaceId), eq(b.projectId, projectId), eq(b.creativeType, "video")))
+    .where(and(eq(b.workspaceId, ctx.workspaceId), eq(b.projectId, projectId), eq(b.creativeType, kind)))
     .orderBy(desc(b.version));
 }
+
+export const listVideoBriefs = (ctx: ActorContext, projectId: string) => listBriefs(ctx, projectId, "video");
+export const listStaticBriefs = (ctx: ActorContext, projectId: string) => listBriefs(ctx, projectId, "static");
 
 export async function getBrief(ctx: ActorContext, briefId: string) {
   const [row] = await db()
@@ -33,31 +35,32 @@ export async function getBrief(ctx: ActorContext, briefId: string) {
 }
 
 /**
- * Saves the video brief. Edits a draft in place; editing an approved brief creates a new draft version so
- * approved versions stay immutable. With fillOutline, empty script/storyboard are filled from the starter template.
+ * Saves a brief of the given kind. Edits a draft in place; editing an approved brief creates a new draft
+ * version so approved versions stay immutable. With fillStarter, empty template fields are filled in.
  */
-export async function saveVideoBrief(
+export async function saveBrief(
   ctx: ActorContext,
   projectId: string,
-  raw: z.input<typeof videoBriefInput>,
-  opts: { fillOutline?: boolean } = {},
+  kind: CreativeKind,
+  raw: unknown,
+  opts: { fillStarter?: boolean } = {},
 ) {
   if (!canWrite(ctx.role)) throw new ForbiddenError();
+  const def = BRIEF_KINDS[kind];
   const project = await getProject(ctx, projectId);
   if (!project) throw new BriefError("Project not found.");
-  if (project.type === "static") throw new BriefError("Video briefs are only available for video and campaign projects.");
-
-  let brief: VideoBrief = videoBriefInput.parse(raw);
-  if (opts.fillOutline) {
-    const outline = buildStarterOutline(brief);
-    brief = { ...brief, script: brief.script ?? outline.script, storyboard: brief.storyboard ?? outline.storyboard };
+  if (!def.projectTypes.includes(project.type)) {
+    throw new BriefError(`${def.label} briefs are not available for ${project.type} projects.`);
   }
+
+  let brief = def.schema.parse(raw);
+  if (opts.fillStarter) brief = def.fill(brief);
 
   return db().transaction(async (tx) => {
     const [latest] = await tx
       .select()
       .from(b)
-      .where(and(eq(b.workspaceId, ctx.workspaceId), eq(b.projectId, projectId), eq(b.creativeType, "video")))
+      .where(and(eq(b.workspaceId, ctx.workspaceId), eq(b.projectId, projectId), eq(b.creativeType, kind)))
       .orderBy(desc(b.version))
       .limit(1)
       .for("update");
@@ -75,7 +78,7 @@ export async function saveVideoBrief(
       .values({
         projectId,
         workspaceId: ctx.workspaceId,
-        creativeType: "video",
+        creativeType: kind,
         version: (latest?.version ?? 0) + 1,
         briefJson: brief,
         createdBy: ctx.userId,
@@ -87,22 +90,29 @@ export async function saveVideoBrief(
       action: "brief.version_created",
       resourceType: "creative_brief",
       resourceId: row.id,
-      metadata: { version: row.version },
+      metadata: { version: row.version, kind },
     });
     return row;
   });
 }
+
+export const saveVideoBrief = (
+  ctx: ActorContext,
+  projectId: string,
+  raw: unknown,
+  opts: { fillOutline?: boolean } = {},
+) => saveBrief(ctx, projectId, "video", raw, { fillStarter: opts.fillOutline });
 
 export async function approveBrief(ctx: ActorContext, briefId: string) {
   if (!canWrite(ctx.role)) throw new ForbiddenError();
   const brief = await getBrief(ctx, briefId);
   if (!brief) throw new BriefError("Brief not found.");
   if (brief.status !== "draft") throw new BriefError("Only a draft brief can be approved.");
-  const parsed = videoBriefInput.safeParse(brief.briefJson);
+  const def = BRIEF_KINDS[brief.creativeType];
+  const parsed = def.schema.safeParse(brief.briefJson);
   if (!parsed.success) throw new BriefError("The brief is incomplete.");
-  if (!parsed.data.script || !parsed.data.storyboard) {
-    throw new BriefError("Add a script and storyboard before approving.");
-  }
+  const problem = def.approvalProblem(parsed.data);
+  if (problem) throw new BriefError(problem);
 
   return db().transaction(async (tx) => {
     await tx
@@ -112,7 +122,7 @@ export async function approveBrief(ctx: ActorContext, briefId: string) {
         and(
           eq(b.workspaceId, ctx.workspaceId),
           eq(b.projectId, brief.projectId),
-          eq(b.creativeType, "video"),
+          eq(b.creativeType, brief.creativeType),
           eq(b.status, "approved"),
           ne(b.id, brief.id),
         ),
@@ -129,7 +139,7 @@ export async function approveBrief(ctx: ActorContext, briefId: string) {
       action: "brief.approved",
       resourceType: "creative_brief",
       resourceId: row.id,
-      metadata: { version: row.version },
+      metadata: { version: row.version, kind: brief.creativeType },
     });
     return row;
   });

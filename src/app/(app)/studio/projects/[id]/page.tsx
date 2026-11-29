@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStudioContext } from "@/lib/auth/session";
 import { ProjectDangerZone, ProjectForm } from "@/components/dashboard/project-forms";
-import { StatusNote } from "@/components/marketing/section";
 import { archiveProjectAction, deleteProjectAction, updateProjectAction } from "@/modules/projects/actions";
 import { STATUS_LABEL, TYPE_LABEL } from "@/modules/projects/labels";
 import { getProject } from "@/modules/projects/service";
@@ -28,13 +27,18 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       </p>
 
       <div className="mt-6">
-        {project.type === "static" ? (
-          <StatusNote>Static ad briefs (Adnivo Design) arrive in the next phase.</StatusNote>
-        ) : (
-          <Link href={`/studio/projects/${project.id}/video`} className="inline-block rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-hover">
-            Open video brief
-          </Link>
-        )}
+        <div className="flex flex-wrap gap-3">
+          {project.type !== "static" && (
+            <Link href={`/studio/projects/${project.id}/video`} className="inline-block rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-hover">
+              Open video brief
+            </Link>
+          )}
+          {project.type !== "video" && (
+            <Link href={`/studio/projects/${project.id}/static`} className="inline-block rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-hover">
+              Open static brief
+            </Link>
+          )}
+        </div>
       </div>
 
       <h2 className="mt-10 font-display text-xl font-semibold text-navy">Details</h2>

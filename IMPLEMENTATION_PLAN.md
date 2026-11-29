@@ -15,7 +15,7 @@ Note: this Next.js version has breaking changes — consult `node_modules/next/d
 | 2 | Auth, onboarding, settings | ✅ verified manually via HTTP; browser E2E ⏳ | register/verify/login/logout/reset; users see only their workspace |
 | 3 | Studio core (dashboard, projects) | ✅ (brand kits, library, usage, billing nav deferred) | project CRUD, isolation tested |
 | 4 | Adnivo Motion (video brief → job → import) | ✅ manual handoff only; no automated generation | brief versioning, persisted jobs, manual import |
-| 5 | Adnivo Design (static brief → handoff/import) | ⏳ | same, for static |
+| 5 | Adnivo Design (static brief → handoff/import) | ✅ manual handoff only; no Canva integration | same, for static |
 | 6 | Plans, entitlements, credit ledger, billing | ⏳ | atomic ledger, idempotent webhooks, sandbox adapter |
 | 7 | Admin, observability, tests, deployment docs | ⏳ | release gates in CLAUDE.md §11 |
 

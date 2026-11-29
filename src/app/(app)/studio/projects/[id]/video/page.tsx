@@ -28,7 +28,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
     );
   }
 
-  const [briefs, jobs, outputs] = await Promise.all([listVideoBriefs(actor, id), listJobs(actor, id), listOutputs(actor, id)]);
+  const [briefs, jobs, outputs] = await Promise.all([listVideoBriefs(actor, id), listJobs(actor, id, "video"), listOutputs(actor, id, "video")]);
   const latest = briefs[0];
   const approved = briefs.find((b) => b.status === "approved");
   const write = canWrite(actor.role);
