@@ -15,6 +15,13 @@
       "when": 1795949740797,
       "tag": "0001_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795950126423,
+      "tag": "0002_motion",
+      "breakpoints": true
     }
   ]
 }

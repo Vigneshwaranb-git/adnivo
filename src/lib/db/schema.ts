@@ -1,7 +1,9 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -146,6 +148,89 @@ export const projects = pgTable(
     index("projects_workspace_status_idx").on(t.workspaceId, t.status),
     index("projects_workspace_created_idx").on(t.workspaceId, t.createdAt),
   ],
+);
+
+export const creativeType = pgEnum("creative_type", ["video", "static"]);
+export const briefStatus = pgEnum("brief_status", ["draft", "approved", "superseded"]);
+export const jobStatus = pgEnum("job_status", [
+  "queued",
+  "processing",
+  "needs_user_action",
+  "completed",
+  "failed",
+  "cancelled",
+]);
+export const outputSource = pgEnum("output_source", ["provider_generated", "user_uploaded", "imported"]);
+
+export const creativeBriefs = pgTable(
+  "creative_briefs",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    creativeType: creativeType("creative_type").notNull(),
+    version: integer("version").notNull(),
+    briefJson: jsonb("brief_json").$type<Record<string, unknown>>().notNull(),
+    status: briefStatus("status").notNull().default("draft"),
+    createdBy: text("created_by").notNull().references(() => user.id),
+    approvedBy: text("approved_by").references(() => user.id),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("creative_briefs_version_unique").on(t.projectId, t.creativeType, t.version),
+    index("creative_briefs_workspace_idx").on(t.workspaceId, t.projectId),
+  ],
+);
+
+export const generationJobs = pgTable(
+  "generation_jobs",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    briefId: uuid("brief_id").notNull().references(() => creativeBriefs.id, { onDelete: "cascade" }),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    requestedBy: text("requested_by").notNull().references(() => user.id),
+    providerKey: text("provider_key").notNull(),
+    jobType: text("job_type").notNull(),
+    status: jobStatus("status").notNull().default("queued"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    providerJobId: text("provider_job_id"),
+    inputMetadata: jsonb("input_metadata").$type<Record<string, unknown>>(),
+    outputMetadata: jsonb("output_metadata").$type<Record<string, unknown>>(),
+    errorCode: text("error_code"),
+    safeErrorMessage: text("safe_error_message"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("generation_jobs_idem_unique").on(t.workspaceId, t.idempotencyKey),
+    index("generation_jobs_project_idx").on(t.workspaceId, t.projectId, t.createdAt),
+  ],
+);
+
+export const creativeOutputs = pgTable(
+  "creative_outputs",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    generationJobId: uuid("generation_job_id").references(() => generationJobs.id, { onDelete: "set null" }),
+    workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").notNull().references(() => user.id),
+    outputType: creativeType("output_type").notNull(),
+    storageKey: text("storage_key").notNull(),
+    sourceType: outputSource("source_type").notNull(),
+    originalFilename: text("original_filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+    checksum: text("checksum").notNull(),
+    metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("creative_outputs_project_idx").on(t.workspaceId, t.projectId, t.createdAt)],
 );
 
 export const auditLogs = pgTable(

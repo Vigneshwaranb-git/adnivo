@@ -30,3 +30,11 @@ export async function requireStudioContext() {
   const actor: ActorContext = { userId: user.id, workspaceId: workspace.id, role: workspace.role };
   return { user, profile, workspace, actor };
 }
+
+/** For route handlers: resolves the actor or null (callers return 401 instead of redirecting). */
+export async function getActorOrNull(): Promise<ActorContext | null> {
+  const user = await getSessionUser();
+  if (!user) return null;
+  const workspace = await getDefaultWorkspace(user.id);
+  return workspace ? { userId: user.id, workspaceId: workspace.id, role: workspace.role } : null;
+}

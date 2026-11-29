@@ -28,9 +28,13 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       </p>
 
       <div className="mt-6">
-        <StatusNote>
-          Briefs, generation jobs and outputs for this project arrive in the next phases (Adnivo Motion and Adnivo Design).
-        </StatusNote>
+        {project.type === "static" ? (
+          <StatusNote>Static ad briefs (Adnivo Design) arrive in the next phase.</StatusNote>
+        ) : (
+          <Link href={`/studio/projects/${project.id}/video`} className="inline-block rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-white hover:bg-brand-hover">
+            Open video brief
+          </Link>
+        )}
       </div>
 
       <h2 className="mt-10 font-display text-xl font-semibold text-navy">Details</h2>
