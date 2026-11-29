@@ -21,6 +21,12 @@ docker compose down              # stop (data is kept in volumes; add -v to wipe
 Needs `.env.local` with `AUTH_SECRET` (the container overrides `DATABASE_URL`). To verify a test account without the email link: `npm run dev:verify -- you@example.com`.
 For hot-reload development instead: `docker compose up -d db`, then `npm run dev`.
 
+## Real email (SMTP)
+By default (`EMAIL_PROVIDER=console`) no email is sent; links are printed to the server log.
+To send real email (e.g. Gmail): create an App Password (Google Account > Security > 2-Step Verification > App passwords),
+set `SMTP_PASS` in `.env.local`, set `EMAIL_PROVIDER=smtp`, then restart (`docker compose up -d`).
+Verify delivery without signing up: `npm run email:test -- you@example.com`. Never commit `.env.local`.
+
 ## Status
 - Phase 0: scaffold, design tokens, lint/type/build pass. Env validation, DB and migrations are next.
 - Phase 1: marketing site and 14 public pages, with honest placeholder states.
